@@ -38,6 +38,20 @@ python scripts/check.py out.pptx 2
 
 `examples/auto-typewriter.json` 是一份现成的 plan。
 
+## 实测
+
+40 页、每页「标题打字机 + 3 条逐条」= 160 条效果：
+
+```
+$ time python apply.py demo40-in.pptx demo40-plan.json demo40-out.pptx
+结构自检: python check.py demo40-out.pptx
+real    0m0.190s
+```
+
+`check.py` 回读：40 页各 4 条效果，偏移 0 → 840 → 1090 → 1340ms，结构自检通过。
+
+手动做同样的事：40 页逐页点「添加动画」再调时长，约 40 分钟。
+
 ---
 
 ## plan.json
@@ -110,6 +124,7 @@ PYTHONUTF8=1 python scripts/selftest.py
 ## 边界
 
 - **不做**：飞入 / 缩放 / 动作路径、图表逐系列动画、SmartArt 内部动画。那些开 PowerPoint 手做。
+  原因：`p:animMotion` / `p:animScale` 这类路径/缩放 XML 依赖播放器解释，写错一处 PowerPoint 直接判损坏，交叉验证成本远高于收益；打字机 / 淡入 / 擦除 / 逐条已经覆盖 90% 汇报场景。
 - 不动原始文件，输出永远写新名字。
 - 不替人决定节奏，但会把每页总时长打出来。
 - 兼容性：PowerPoint 2016+ 实测通过；WPS 能打开这类 timing，但动画面板显示可能和 PowerPoint 不一致。
