@@ -31,6 +31,16 @@ def make_deck(path):
     s2 = prs.slides.add_slide(prs.slide_layouts[6])
     t2 = s2.shapes.add_textbox(Inches(1), Inches(1), Inches(8), Inches(1))
     t2.text_frame.text = '第二页标题'
+
+    s3 = prs.slides.add_slide(prs.slide_layouts[6])
+    t3 = s3.shapes.add_textbox(Inches(1), Inches(0.5), Inches(8), Inches(1))
+    t3.text_frame.text = '第三页标题'
+    b3 = s3.shapes.add_textbox(Inches(1), Inches(1.8), Inches(8), Inches(2))
+    bb = b3.text_frame
+    bb.text = '第一条'
+    bb.add_paragraph().text = '第二条'
+    bb.add_paragraph().text = '第三条'
+    s3.shapes.add_textbox(Inches(1), Inches(4.2), Inches(3), Inches(1))   # 占位，配 wipe
     prs.save(path)
 
 
@@ -46,7 +56,11 @@ def main():
                 '{"shape":2,"type":"typewriter","per_para_ms":[90,45]},'
                 '{"shape":3,"type":"typewriter","per_char_ms":18}]},'
                 '{"slide":2,"start":"click","items":['
-                '{"shape":2,"type":"typewriter","per_char_ms":80}]}]}')
+                '{"shape":2,"type":"typewriter","per_char_ms":80}]},'
+                '{"slide":3,"start":"auto","items":['
+                '{"shape":2,"type":"fade","ms":600},'
+                '{"shape":4,"type":"wipe","ms":500,"direction":"up"},'
+                '{"shape":3,"type":"bullet","ms":300}]}]}')
 
     for cmd in ([PY, os.path.join(HERE, 'peek.py'), deck],
                 [PY, os.path.join(HERE, 'apply.py'), deck, plan, out],
@@ -60,7 +74,8 @@ def main():
 
     z = zipfile.ZipFile(out)
     ok = True
-    for n, want in (('ppt/slides/slide1.xml', 4), ('ppt/slides/slide2.xml', 1)):
+    for n, want in (('ppt/slides/slide1.xml', 4), ('ppt/slides/slide2.xml', 1),
+                    ('ppt/slides/slide3.xml', 5)):
         x = z.read(n).decode('utf-8')
         got = x.count('presetClass="entr"')
         print('%s 效果数 %d（期望 %d）' % (n, got, want))

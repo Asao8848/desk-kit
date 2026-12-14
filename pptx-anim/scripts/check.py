@@ -38,7 +38,8 @@ def analyse(xml):
         ms = re.search(r'<p:iterate type="lt"><p:tmAbs val="(\d+)"', body)
         prg = re.search(r'<p:pRg st="(\d+)" end="(\d+)"', body)
         fade = re.search(r'filter="fade"><p:cBhvr><p:cTn id="\d+" dur="(\d+)"', body)
-        kind = 'tw' if ms else ('fade' if fade else 'appear')
+        wipe = re.search(r'filter="wipe[^"]*"', body)
+        kind = 'tw' if ms else ('fade' if fade else ('wipe' if wipe else ('bullet' if prg else 'appear')))
         out.append({
             'spid': spid.group(1) if spid else '?',
             'kind': kind,
@@ -69,9 +70,13 @@ def main():
         print('slide %-3d %d 条效果  %s' % (idx, len(info['effects']),
                                             '进入即播' if info['auto'] else '点击启动'))
         for k, e in enumerate(info['effects'], 1):
-            line = '   %2d. %-5s spid=%-3s %-4s ' % (k, e['kind'], e['spid'], e['para'])
+            line = '   %2d. %-6s spid=%-3s %-4s ' % (k, e['kind'], e['spid'], e['para'])
             if e['kind'] == 'tw':
                 line += '每字%3dms ' % e['ms']
+            elif e['kind'] == 'bullet':
+                line += '逐条      '
+            elif e['kind'] == 'wipe':
+                line += '擦除      '
             else:
                 line += '时长%4dms ' % e['ms']
             line += '@%-6d %s' % (e['start'], e['node'])

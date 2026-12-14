@@ -2,7 +2,7 @@
 name: pptx-typewriter
 description: >
   给 PowerPoint 文字加「打字机」逐字出现动画（翻到该页自动播 / 等点击），纯 XML 写入，不需要 PowerPoint 参与生成。
-  也能给图片加淡入、给形状加出现。触发条件：PPT 打字机动画、逐字出现、打字效果、给某页加动画、PPT 动画节奏。
+  也能给图片加淡入/擦除、给形状加出现/逐条。触发条件：PPT 打字机动画、逐字出现、打字效果、擦除、逐条、给某页加动画、PPT 动画节奏。
   支持按段落分别设速度、整页进入即播、PowerPoint 回读验收。
 version: 1.0.0
 author: 老板
@@ -25,7 +25,7 @@ metadata:
 
 - 「这一页的字要一个字一个字打出来」「加个打字机效果」「翻到这页就自动播」
 - 已有动画的文件要改节奏（改每字毫秒、改顺序、从点击改自动）
-- 要给图片配个淡入、给别的形状配个出现，和打字机串成一条链
+- 要给图片配个淡入或擦除、给段落配逐条列出，和打字机串成一条链
 
 不适用的：飞入/擦除/缩放这类复杂动作路径、图表逐系列动画、SmartArt 内部动画。那些老实开 PowerPoint 手做。
 
@@ -65,7 +65,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -Deck out
 | `slide` | 页码，从 1 开始 |
 | `start` | `"auto"` 翻到该页自动播；`"click"` 等第一次点击（默认 auto） |
 | `items[].shape` | **shape_id**，不是序号。`peek.py` 里的 `id=` 就是它 |
-| `type` | `typewriter` / `fade` / `appear` |
+| `type` | `typewriter` / `fade` / `appear` / `wipe` / `bullet` |
+| `direction` | wipe 的方向：`up` / `down` / `left` / `right`（默认 `up`） |
 | `per_char_ms` | 打字机：每字毫秒，全形状统一 |
 | `per_para_ms` | 打字机：按段落分别给，数组长度必须等于段数（标题 90 + 副标 45 就靠这个） |
 | `ms` | fade：淡入时长毫秒 |
@@ -134,5 +135,5 @@ timing > tnLst > par > cTn(id=1 tmRoot) > childTnLst > seq > cTn(id=2 mainSeq)
 
 - 不动原始文件：输出永远写到新文件名。
 - 不替人决定节奏：给默认值，但把每页总时长打出来，让他知道现在是几秒。
-- 只有 `typewriter / fade / appear` 三种；要做别的就明说做不了，别硬拼一个半坏的 XML。
+- 支持 `typewriter / fade / appear / wipe / bullet` 五种；飞入 / 缩放 / 动作路径这类不做，做不了就明说。
 - 兼容性：PowerPoint 2016+ 实测通过。WPS 演示能打开这类 timing，但动画面板的显示可能与 PowerPoint 不一致——交付时说明一句。

@@ -1,6 +1,6 @@
 # pptx-anim · PPT 动画
 
-给 PowerPoint 加**逐字打字机 / 淡入 / 出现**三种动画，纯 OOXML 写入 ——
+给 PowerPoint 加**逐字打字机 / 淡入 / 擦除 / 逐条 / 出现**五种动画，纯 OOXML 写入 ——
 不需要 PowerPoint 参与生成，不碰 COM，没有「文件正在使用中」那串坑。
 
 > 四十页的稿子，每页标题副标正文都手动加一遍动画，是四十分钟起的活。
@@ -14,6 +14,8 @@
 |---|---|---|
 | `typewriter` | 逐字母出现 | 标题、副标题、正文 |
 | `fade` | 淡入 | 配图、落款 |
+| `wipe` | 擦除（上/下/左/右） | 配图，比 fade 更有"扫过"感 |
+| `bullet` | 逐条列出 | 列表、要点，一条一条出现 |
 | `appear` | 直接出现 | 不需要过渡的元素 |
 
 支持按**段落**分别给速度（标题 90ms/字、副标 45ms/字，一句话搞定），
@@ -57,10 +59,11 @@ python scripts/check.py out.pptx 2
 | `slide` | 页码，从 1 开始 |
 | `start` | `auto` 翻到该页自动播 / `click` 等点击 |
 | `shape` | **shape_id**，不是序号；`peek.py` 显示的 `id=` 就是它 |
-| `type` | `typewriter` / `fade` / `appear` |
+| `type` | `typewriter` / `fade` / `appear` / `wipe` / `bullet` |
+| `direction` | wipe 的方向：`up` / `down` / `left` / `right`（默认 `up`） |
 | `per_char_ms` | 打字机：每字毫秒，整个形状统一 |
 | `per_para_ms` | 打字机：按段落给，数组长度 = 段数 |
-| `ms` | fade：淡入时长 |
+| `ms` | fade / wipe 的时长；bullet 的逐条间隔 |
 
 ---
 
@@ -106,7 +109,7 @@ PYTHONUTF8=1 python scripts/selftest.py
 
 ## 边界
 
-- **不做**：飞入 / 擦除 / 缩放这类动作路径、图表逐系列动画、SmartArt 内部动画。那些开 PowerPoint 手做。
+- **不做**：飞入 / 缩放 / 动作路径、图表逐系列动画、SmartArt 内部动画。那些开 PowerPoint 手做。
 - 不动原始文件，输出永远写新名字。
 - 不替人决定节奏，但会把每页总时长打出来。
 - 兼容性：PowerPoint 2016+ 实测通过；WPS 能打开这类 timing，但动画面板显示可能和 PowerPoint 不一致。

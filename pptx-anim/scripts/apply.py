@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""apply.py —— 直接写出 PowerPoint 原生动画 XML（打字机 / 淡入 / 出现），不需要 PowerPoint 参与。
+"""apply.py —— 直接写出 PowerPoint 原生动画 XML（打字机 / 淡入 / 出现 / 擦除 / 逐条），不需要 PowerPoint 参与。
 
 用法:
     python apply.py deck.pptx plan.json out.pptx [--drop-existing]
@@ -17,6 +17,8 @@ plan.json:
 
 - typewriter 按该形状的每个一级段落各生成一个效果（和 PowerPoint 手工做法一致），逐字母出现。
   per_char_ms 全段统一；per_para_ms 按段落分别给（数组长度必须等于段数）。
+- wipe 擦除，direction = up / down / left / right（默认 up），ms 是全程时长。
+- bullet 逐条列出，每个一级段落单独出现，ms 是相邻两条之间的间隔。
 - start: "auto" = 翻到该页自动播；"click" = 等第一次点击。
 - 只改目标页的 <p:timing>，其余字节不动。目标页已有动画时默认报错，--drop-existing 覆盖。
 
@@ -92,6 +94,39 @@ def appear_body(ids, spid, node_type):
     )
 
 
+def wipe_body(ids, spid, ms, node_type, direction='up'):
+    """擦除（wipe）。presetSubtype 是 PowerPoint 原生取值：1=left 2=right 4=up 8=down。"""
+    subtype = {'left': 1, 'right': 2, 'up': 4, 'down': 8}[direction]
+    return (
+        '<p:par><p:cTn id="%d" presetID="22" presetClass="entr" presetSubtype="%d" fill="hold" '
+        'grpId="0" nodeType="%s"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+        '<p:set><p:cBhvr><p:cTn id="%d" dur="1" fill="hold">'
+        '<p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
+        '<p:tgtEl><p:spTgt spid="%d"/></p:tgtEl>'
+        '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
+        '<p:to><p:strVal val="visible"/></p:to></p:set>'
+        '<p:animEffect transition="in" filter="wipe(%s)"><p:cBhvr><p:cTn id="%d" dur="%d"/>'
+        '<p:tgtEl><p:spTgt spid="%d"/></p:tgtEl></p:cBhvr></p:animEffect>'
+        '</p:childTnLst></p:cTn></p:par>'
+        % (ids.next(), subtype, node_type, ids.next(), spid, direction, ids.next(), ms, spid)
+    )
+
+
+def bullet_body(ids, spid, para_idx, node_type):
+    """逐条列出：每个一级段落单独出现（appear + 段落范围），一条一条上。"""
+    return (
+        '<p:par><p:cTn id="%d" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" '
+        'grpId="0" nodeType="%s"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+        '<p:set><p:cBhvr><p:cTn id="%d" dur="1" fill="hold">'
+        '<p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
+        '<p:tgtEl><p:spTgt spid="%d"><p:txEl><p:pRg st="%d" end="%d"/></p:txEl></p:spTgt></p:tgtEl>'
+        '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
+        '<p:to><p:strVal val="visible"/></p:to></p:set>'
+        '</p:childTnLst></p:cTn></p:par>'
+        % (ids.next(), node_type, ids.next(), spid, para_idx, para_idx)
+    )
+
+
 def wrap_effect(ids, delay, make_body):
     """每个效果外面套一层 par：这一层负责「什么时候开始」，里面那层负责「用什么效果」。"""
     wid = ids.next()
@@ -157,6 +192,34 @@ def build_timing(slide, entry):
             log.append('   appear spid=%-3d @%d' % (spid, offset))
             node, first = 'afterEffect', False
             builds.append((spid, False))
+        elif kind == 'wipe':
+            ms = int(it.get('ms', 500))
+            direction = str(it.get('direction', 'up')).lower()
+            if direction not in ('up', 'down', 'left', 'right'):
+                raise SystemExit('slide %s shape %s: direction 只能是 up/down/left/right'
+                                 % (entry['slide'], spid))
+            nt = node
+            pending.append((offset, lambda s=spid, m=ms, d=direction, t=nt: wipe_body(ids, s, m, t, d)))
+            log.append('   wipe spid=%-3d %5dms %-5s @%d' % (spid, ms, direction, offset))
+            offset += ms
+            node, first = 'afterEffect', False
+            builds.append((spid, False))
+        elif kind == 'bullet':
+            if not shape.has_text_frame:
+                raise SystemExit('shape %s 没有文本框，做不了逐条列出' % spid)
+            chars = para_chars(shape)
+            step = int(it.get('ms', 300))
+            if step <= 0:
+                raise SystemExit('slide %s shape %s: 逐条间隔必须 > 0' % (entry['slide'], spid))
+            for idx, n in enumerate(chars):
+                if n == 0:
+                    continue
+                nt = node
+                pending.append((offset, lambda s=spid, i=idx, t=nt: bullet_body(ids, s, i, t)))
+                log.append('   bull spid=%-3d 段%d @%d' % (spid, idx, offset))
+                offset += step
+                node, first = 'afterEffect', False
+            builds.append((spid, True))
         else:
             raise SystemExit('未知 type: %s' % kind)
 
