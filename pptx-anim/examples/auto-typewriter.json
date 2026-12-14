@@ -1,0 +1,14 @@
+{
+  "_说明": "示例：标题 90ms/字 + 副标 45ms/字 + 正文 18ms/字 + 落款淡入，翻到该页自动播。shape 用 peek.py 读到的 id。",
+  "slides": [
+    {
+      "slide": 2,
+      "start": "auto",
+      "items": [
+        { "shape": 3, "type": "typewriter", "per_para_ms": [90, 45] },
+        { "shape": 4, "type": "typewriter", "per_char_ms": 18 },
+        { "shape": 5, "type": "fade", "ms": 500 }
+      ]
+    }
+  ]
+}
