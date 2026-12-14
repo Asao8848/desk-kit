@@ -9,7 +9,7 @@
 | [docx-replace](./docx-replace) | 批量替换 Word 文字，保格式 | 自写 | ✅ 能跑 |
 | [minimax-xlsx](./minimax-xlsx) | Excel 生成 / 批格式 / 公式校验（官方改） | MiniMaxAI | ✅ 能跑，2 处修 |
 | [minimax-docx](./minimax-docx) | Word 生成 / 编辑 / 模板套用（官方改） | MiniMaxAI | ✅ 能跑，8 个命令 |
-| [pptx-anim](./pptx-anim) | PPT 打字机 / 淡入 / 出现，纯 XML 写入 | 自写 | ✅ 能跑，selftest 通过 |
+| [pptx-anim](./pptx-anim) | PPT 打字机 / 淡入 / 擦除 / 逐条 / 出现，纯 XML 写入 | 自写 | ✅ 能跑，selftest 通过 |
 
 ## 依赖
 
